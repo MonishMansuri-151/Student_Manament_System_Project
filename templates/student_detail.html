@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}{{ student.name }} – EduManage Pro{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:300px 1fr;gap:24px;align-items:start">
+  <!-- Profile Card -->
+  <div class="card">
+    <div style="background:linear-gradient(135deg,#1a2235,#0f1829);padding:32px 24px;text-align:center;border-bottom:1px solid var(--border)">
+      <div style="width:80px;height:80px;border-radius:24px;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-size:2rem;font-weight:700;margin:0 auto 16px;box-shadow:0 8px 32px rgba(240,165,0,0.3)">
+        {{ student.name[0].upper() }}
+      </div>
+      <div style="font-family:'Playfair Display',serif;font-size:1.3rem;font-weight:700">{{ student.name }}</div>
+      <div style="color:var(--text2);font-size:0.82rem;margin-top:4px">{{ student.email }}</div>
+      <div style="margin-top:12px;display:flex;gap:8px;justify-content:center">
+        <span class="badge badge-class">Class {{ student.class }}</span>
+        <span class="badge badge-section">Section {{ student.section }}</span>
+      </div>
+    </div>
+    <div class="card-body">
+      {% set fields = [('fas fa-id-badge','Roll No',student.roll_no),('fas fa-phone','Phone',student.phone or 'N/A'),('fas fa-venus-mars','Gender',student.gender or 'N/A'),('fas fa-birthday-cake','Date of Birth',student.dob or 'N/A'),('fas fa-map-marker-alt','Address',student.address or 'N/A')] %}
+      {% for icon, label, value in fields %}
+      <div style="display:flex;gap:12px;padding:10px 0;border-bottom:1px solid var(--border);{% if loop.last %}border:none{% endif %}">
+        <i class="{{ icon }}" style="color:var(--gold);width:18px;margin-top:2px;flex-shrink:0"></i>
+        <div>
+          <div style="font-size:0.72rem;color:var(--text2);text-transform:uppercase;letter-spacing:1px">{{ label }}</div>
+          <div style="font-size:0.875rem;margin-top:2px">{{ value }}</div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    <div style="padding:16px 24px;border-top:1px solid var(--border);display:flex;gap:8px">
+      <a href="/student/{{ student.id }}/edit" class="btn btn-ghost btn-sm" style="flex:1;justify-content:center"><i class="fas fa-edit"></i> Edit</a>
+    </div>
+  </div>
+
+  <!-- Right Side -->
+  <div style="display:flex;flex-direction:column;gap:20px">
+    <!-- Attendance Card -->
+    {% set att_pct = ((attendance.present / attendance.total * 100) | round(1)) if attendance.total else 0 %}
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Attendance Overview</div>
+        <span style="font-size:1.5rem;font-weight:700;color:{% if att_pct >= 75 %}var(--teal){% else %}var(--rose){% endif %}">{{ att_pct }}%</span>
+      </div>
+      <div class="card-body">
+        <div class="progress-bar" style="height:10px;margin-bottom:16px">
+          <div class="progress-fill" style="width:{{ att_pct }}%;background:{% if att_pct >= 75 %}linear-gradient(90deg,var(--teal),#34d399){% else %}linear-gradient(90deg,var(--rose),#fb7185){% endif %}"></div>
+        </div>
+        <div style="display:flex;gap:24px">
+          <div style="text-align:center">
+            <div style="font-size:1.5rem;font-weight:700;color:var(--teal)">{{ attendance.present or 0 }}</div>
+            <div style="font-size:0.73rem;color:var(--text2)">PRESENT</div>
+          </div>
+          <div style="text-align:center">
+            <div style="font-size:1.5rem;font-weight:700;color:var(--rose)">{{ (attendance.total or 0) - (attendance.present or 0) }}</div>
+            <div style="font-size:0.73rem;color:var(--text2)">ABSENT</div>
+          </div>
+          <div style="text-align:center">
+            <div style="font-size:1.5rem;font-weight:700;color:var(--text2)">{{ attendance.total or 0 }}</div>
+            <div style="font-size:0.73rem;color:var(--text2)">TOTAL DAYS</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Marks -->
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title">Marks & Grades</div>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Subject</th><th>Exam</th><th>Marks</th><th>Percentage</th><th>Grade</th></tr></thead>
+          <tbody>
+            {% for m in marks %}
+            {% set pct = (m.marks_obtained / m.total_marks * 100) | round(1) %}
+            <tr>
+              <td style="font-weight:600">{{ m.subject_name }}</td>
+              <td style="color:var(--text2)">{{ m.exam_type }}</td>
+              <td>{{ m.marks_obtained | int }} / {{ m.total_marks | int }}</td>
+              <td>
+                <div style="display:flex;align-items:center;gap:10px">
+                  <div class="progress-bar" style="width:80px"><div class="progress-fill" style="width:{{ pct }}%"></div></div>
+                  <span style="font-size:0.82rem">{{ pct }}%</span>
+                </div>
+              </td>
+              <td>
+                {% if pct >= 90 %}<span class="grade grade-a">A+</span>
+                {% elif pct >= 80 %}<span class="grade grade-a">A</span>
+                {% elif pct >= 70 %}<span class="grade grade-b">B</span>
+                {% elif pct >= 60 %}<span class="grade grade-c">C</span>
+                {% else %}<span class="grade grade-d">D</span>{% endif %}
+              </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="5" style="text-align:center;padding:30px;color:var(--text2)">No marks recorded yet</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

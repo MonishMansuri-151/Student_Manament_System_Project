@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+{% block title %}Reports – EduManage Pro{% endblock %}
+{% block page_title %}Reports & Analytics{% endblock %}
+
+{% block content %}
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px">
+  <!-- Subject Performance -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">📚 Subject Performance</div>
+    </div>
+    <div class="card-body" style="padding:16px 20px">
+      {% for s in subject_avg %}
+      <div style="margin-bottom:16px">
+        <div style="display:flex;justify-content:space-between;margin-bottom:6px">
+          <span style="font-size:0.875rem;font-weight:500">{{ s.name }}</span>
+          <span style="font-size:0.875rem;font-weight:700;color:
+            {% if s.avg_pct >= 80 %}var(--teal)
+            {% elif s.avg_pct >= 60 %}var(--gold)
+            {% else %}var(--rose){% endif %}">{{ s.avg_pct }}%</span>
+        </div>
+        <div class="progress-bar">
+          <div class="progress-fill" style="width:{{ s.avg_pct }}%;background:
+            linear-gradient(90deg,
+            {% if s.avg_pct >= 80 %}var(--teal),#34d399
+            {% elif s.avg_pct >= 60 %}var(--gold),var(--gold2)
+            {% else %}var(--rose),#fb7185{% endif %})"></div>
+        </div>
+        <div style="font-size:0.72rem;color:var(--text2);margin-top:4px">{{ s.cnt }} students appeared</div>
+      </div>
+      {% else %}
+      <p style="color:var(--text2)">No data available</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Class Average -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">🏫 Class-wise Average</div>
+    </div>
+    <div class="card-body">
+      <div style="display:flex;align-items:flex-end;gap:16px;height:160px;padding:0 8px">
+        {% for c in class_avg %}
+        <div style="flex:1;display:flex;flex-direction:column;align-items:center;gap:8px">
+          <div style="font-size:0.8rem;font-weight:700;color:var(--gold)">{{ c.avg_pct }}%</div>
+          <div style="width:100%;border-radius:8px 8px 0 0;background:linear-gradient(0deg,var(--gold),var(--gold2));opacity:0.8;height:{{ (c.avg_pct / 100 * 120) | int }}px;transition:all .3s"></div>
+          <div style="font-size:0.72rem;color:var(--text2);text-align:center">Class {{ c.class }}</div>
+        </div>
+        {% else %}
+        <p style="color:var(--text2)">No data</p>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Attendance Summary -->
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">📅 Student-wise Attendance Summary</div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Student</th><th>Roll No</th><th>Class</th><th>Present</th><th>Total</th><th>Attendance %</th><th>Status</th>
+      </tr></thead>
+      <tbody>
+        {% for r in attendance_summary %}
+        <tr>
+          <td>
+            <div class="td-name">
+              <div class="avatar" style="background:linear-gradient(135deg,{% if r.pct >= 75 %}var(--teal){% else %}var(--rose){% endif %},rgba(0,0,0,0.3));color:#fff;font-size:0.8rem">{{ r.name[0] }}</div>
+              {{ r.name }}
+            </div>
+          </td>
+          <td><span style="font-family:monospace;color:var(--gold)">{{ r.roll_no }}</span></td>
+          <td><span class="badge badge-class">{{ r.class }}</span></td>
+          <td style="color:var(--teal);font-weight:600">{{ r.present }}</td>
+          <td style="color:var(--text2)">{{ r.total }}</td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="progress-bar" style="width:80px">
+                <div class="progress-fill" style="width:{{ r.pct }}%;background:linear-gradient(90deg,{% if r.pct>=75 %}var(--teal),#34d399{% else %}var(--rose),#fb7185{% endif %})"></div>
+              </div>
+              <span style="font-weight:600;font-size:0.85rem">{{ r.pct }}%</span>
+            </div>
+          </td>
+          <td>
+            {% if r.pct >= 75 %}
+            <span class="badge badge-present">✅ Good</span>
+            {% else %}
+            <span class="badge badge-absent">⚠️ Low</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text2)">No attendance data</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

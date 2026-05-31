@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}Students – EduManage Pro{% endblock %}
+{% block page_title %}Students{% endblock %}
+
+{% block content %}
+<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:12px">
+  <form method="get" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <div class="search-bar">
+      <i class="fas fa-search"></i>
+      <input name="q" placeholder="Search students..." value="{{ q }}">
+    </div>
+    <select name="class" style="min-width:120px">
+      <option value="">All Classes</option>
+      {% for c in classes %}<option value="{{ c.class }}" {% if c.class==sel_class %}selected{% endif %}>Class {{ c.class }}</option>{% endfor %}
+    </select>
+    <select name="section">
+      <option value="">All Sections</option>
+      <option value="A" {% if sel_section=='A' %}selected{% endif %}>Section A</option>
+      <option value="B" {% if sel_section=='B' %}selected{% endif %}>Section B</option>
+    </select>
+    <button type="submit" class="btn btn-ghost btn-sm"><i class="fas fa-filter"></i> Filter</button>
+    {% if q or sel_class or sel_section %}<a href="/students" class="btn btn-ghost btn-sm"><i class="fas fa-times"></i> Clear</a>{% endif %}
+  </form>
+  <button class="btn btn-primary" onclick="openAddModal()"><i class="fas fa-user-plus"></i> Add Student</button>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">All Students <span style="font-size:0.85rem;color:var(--text2);font-weight:400">({{ students|length }} students)</span></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Student</th><th>Roll No</th><th>Class</th><th>Phone</th><th>Gender</th><th>Actions</th>
+      </tr></thead>
+      <tbody>
+        {% for s in students %}
+        <tr>
+          <td>
+            <div class="td-name">
+              <div class="avatar" style="background:linear-gradient(135deg,{{ loop.cycle('#f0a500','#00d4aa','#4f9cf9','#ff6b8a','#a78bfa','#fb923c') }},rgba(0,0,0,0.4));color:#fff;font-size:0.85rem">{{ s.name[0].upper() }}</div>
+              <div>
+                <div>{{ s.name }}</div>
+                <div style="font-size:0.73rem;color:var(--text2)">{{ s.email }}</div>
+              </div>
+            </div>
+          </td>
+          <td><span style="font-family:monospace;color:var(--gold)">{{ s.roll_no }}</span></td>
+          <td>
+            <span class="badge badge-class">{{ s.class }}</span>
+            <span class="badge badge-section" style="margin-left:4px">{{ s.section }}</span>
+          </td>
+          <td style="color:var(--text2)">{{ s.phone or '—' }}</td>
+          <td>
+            <span style="font-size:1.1rem">{{ '👦' if s.gender=='Male' else '👧' if s.gender=='Female' else '—' }}</span>
+          </td>
+          <td>
+            <div style="display:flex;gap:6px">
+              <a href="/student/{{ s.id }}" class="btn btn-ghost btn-sm" title="View"><i class="fas fa-eye"></i></a>
+              <a href="/student/{{ s.id }}/edit" class="btn btn-ghost btn-sm" title="Edit"><i class="fas fa-edit"></i></a>
+              <button class="btn btn-danger btn-sm" onclick="deleteStudent({{ s.id }}, '{{ s.name }}')" title="Delete"><i class="fas fa-trash"></i></button>
+            </div>
+          </td>
+        </tr>
+        {% else %}
+        <tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text2)">
+          <i class="fas fa-search" style="font-size:2rem;margin-bottom:12px;display:block;opacity:0.3"></i>
+          No students found
+        </td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Student Modal -->
+<div class="modal-overlay" id="addModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">Add New Student</div>
+      <button class="modal-close" onclick="closeModal('addModal')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group"><label>Full Name *</label><input id="a_name" placeholder="Student ka naam"></div>
+        <div class="form-group"><label>Roll No *</label><input id="a_roll" placeholder="R001"></div>
+        <div class="form-group"><label>Email *</label><input id="a_email" type="email" placeholder="student@email.com"></div>
+        <div class="form-group"><label>Phone</label><input id="a_phone" placeholder="9876543210"></div>
+        <div class="form-group"><label>Class *</label>
+          <select id="a_class">
+            <option value="">Select Class</option>
+            {% for c in ['6th','7th','8th','9th','10th','11th','12th'] %}<option>{{ c }}</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group"><label>Section *</label>
+          <select id="a_section"><option value="">Section</option><option>A</option><option>B</option><option>C</option></select>
+        </div>
+        <div class="form-group"><label>Date of Birth</label><input id="a_dob" type="date"></div>
+        <div class="form-group"><label>Gender</label>
+          <select id="a_gender"><option value="">Select</option><option>Male</option><option>Female</option><option>Other</option></select>
+        </div>
+        <div class="form-group full"><label>Address</label><input id="a_address" placeholder="Complete address"></div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="closeModal('addModal')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitAdd()"><i class="fas fa-save"></i> Save Student</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function openAddModal() { document.getElementById('addModal').classList.add('open'); }
+function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+
+async function submitAdd() {
+  const fd = new FormData();
+  const fields = {roll_no:'a_roll',name:'a_name',email:'a_email',phone:'a_phone',class:'a_class',section:'a_section',dob:'a_dob',gender:'a_gender',address:'a_address'};
+  for (const [k, id] of Object.entries(fields)) fd.append(k, document.getElementById(id).value);
+  
+  const res = await fetch('/student/add', {method:'POST', body:fd});
+  const data = await res.json();
+  if (data.success) {
+    showToast(data.message);
+    setTimeout(() => location.reload(), 1000);
+  } else {
+    showToast(data.message, 'error');
+  }
+}
+
+async function deleteStudent(id, name) {
+  if (!confirm(`"${name}" ko delete karna chahte hain?`)) return;
+  const res = await fetch(`/student/${id}/delete`, {method:'POST'});
+  const data = await res.json();
+  if (data.success) { showToast('Student deleted!'); setTimeout(() => location.reload(), 800); }
+}
+</script>
+{% endblock %}

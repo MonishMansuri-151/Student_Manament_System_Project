@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Marks – EduManage Pro{% endblock %}
+{% block page_title %}Marks & Grades{% endblock %}
+
+{% block content %}
+<div style="display:flex;justify-content:flex-end;margin-bottom:24px">
+  <button class="btn btn-primary" onclick="document.getElementById('addMarksModal').classList.add('open')">
+    <i class="fas fa-plus"></i> Add Marks
+  </button>
+</div>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">All Marks Records <span style="font-size:0.83rem;color:var(--text2);font-weight:400">({{ marks|length }} records)</span></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Student</th><th>Subject</th><th>Exam Type</th><th>Marks</th><th>Percentage</th><th>Grade</th><th>Date</th>
+      </tr></thead>
+      <tbody>
+        {% for m in marks %}
+        {% set pct = (m.marks_obtained / m.total_marks * 100) | round(1) %}
+        <tr>
+          <td>
+            <div class="td-name">
+              <div class="avatar" style="background:linear-gradient(135deg,var(--gold),rgba(0,0,0,0.3));color:#000;font-size:0.8rem">{{ m.student_name[0] }}</div>
+              <div>
+                <div>{{ m.student_name }}</div>
+                <div style="font-size:0.73rem;color:var(--text2)">{{ m.roll_no }}</div>
+              </div>
+            </div>
+          </td>
+          <td style="font-weight:500">{{ m.subject_name }}</td>
+          <td><span class="badge badge-class">{{ m.exam_type }}</span></td>
+          <td style="font-weight:600">{{ m.marks_obtained | int }} <span style="color:var(--text2);font-weight:400">/ {{ m.total_marks | int }}</span></td>
+          <td>
+            <div style="display:flex;align-items:center;gap:10px">
+              <div class="progress-bar" style="width:70px"><div class="progress-fill" style="width:{{ pct }}%"></div></div>
+              <span style="font-size:0.82rem;font-weight:600">{{ pct }}%</span>
+            </div>
+          </td>
+          <td>
+            {% if pct >= 90 %}<span class="grade grade-a">A+</span>
+            {% elif pct >= 80 %}<span class="grade grade-a">A</span>
+            {% elif pct >= 70 %}<span class="grade grade-b">B</span>
+            {% elif pct >= 60 %}<span class="grade grade-c">C</span>
+            {% else %}<span class="grade grade-d">D</span>{% endif %}
+          </td>
+          <td style="color:var(--text2);font-size:0.82rem">{{ m.exam_date or '—' }}</td>
+        </tr>
+        {% else %}
+        <tr><td colspan="7" style="text-align:center;padding:40px;color:var(--text2)">No marks records yet</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Add Marks Modal -->
+<div class="modal-overlay" id="addMarksModal">
+  <div class="modal">
+    <div class="modal-header">
+      <div class="modal-title">📝 Add Marks</div>
+      <button class="modal-close" onclick="document.getElementById('addMarksModal').classList.remove('open')"><i class="fas fa-times"></i></button>
+    </div>
+    <div class="modal-body">
+      <div class="form-grid">
+        <div class="form-group full"><label>Student *</label>
+          <select id="m_student">
+            <option value="">Student chunein...</option>
+            {% for s in students %}<option value="{{ s.id }}">{{ s.name }} ({{ s.roll_no }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group full"><label>Subject *</label>
+          <select id="m_subject">
+            <option value="">Subject chunein...</option>
+            {% for s in subjects %}<option value="{{ s.id }}">{{ s.name }} ({{ s.code }})</option>{% endfor %}
+          </select>
+        </div>
+        <div class="form-group"><label>Exam Type *</label>
+          <select id="m_exam_type">
+            <option>Unit Test 1</option><option>Unit Test 2</option>
+            <option>Half Yearly</option><option>Annual Exam</option>
+            <option>Class Test</option>
+          </select>
+        </div>
+        <div class="form-group"><label>Exam Date</label>
+          <input id="m_date" type="date">
+        </div>
+        <div class="form-group"><label>Marks Obtained *</label>
+          <input id="m_obtained" type="number" placeholder="e.g. 85">
+        </div>
+        <div class="form-group"><label>Total Marks *</label>
+          <input id="m_total" type="number" value="100" placeholder="100">
+        </div>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-ghost" onclick="document.getElementById('addMarksModal').classList.remove('open')">Cancel</button>
+      <button class="btn btn-primary" onclick="submitMarks()"><i class="fas fa-save"></i> Save Marks</button>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+async function submitMarks() {
+  const fd = new FormData();
+  fd.append('student_id', document.getElementById('m_student').value);
+  fd.append('subject_id', document.getElementById('m_subject').value);
+  fd.append('exam_type', document.getElementById('m_exam_type').value);
+  fd.append('marks_obtained', document.getElementById('m_obtained').value);
+  fd.append('total_marks', document.getElementById('m_total').value);
+  fd.append('exam_date', document.getElementById('m_date').value);
+  
+  const res = await fetch('/marks/add', {method:'POST', body:fd});
+  const data = await res.json();
+  if (data.success) {
+    showToast(data.message);
+    document.getElementById('addMarksModal').classList.remove('open');
+    setTimeout(() => location.reload(), 1000);
+  } else {
+    showToast(data.message, 'error');
+  }
+}
+</script>
+{% endblock %}

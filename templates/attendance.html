@@ -1,0 +1,139 @@
+{% extends "base.html" %}
+{% block title %}Attendance – EduManage Pro{% endblock %}
+{% block page_title %}Attendance{% endblock %}
+
+{% block content %}
+<div style="display:flex;align-items:center;gap:16px;margin-bottom:24px;flex-wrap:wrap">
+  <input type="date" id="att_date" value="{{ date }}" onchange="location.href='/attendance?date='+this.value" 
+         style="font-size:0.9rem">
+  <div style="display:flex;gap:8px">
+    <button class="btn btn-ghost btn-sm" onclick="markAll('Present')"><i class="fas fa-check" style="color:var(--teal)"></i> All Present</button>
+    <button class="btn btn-ghost btn-sm" onclick="markAll('Absent')"><i class="fas fa-times" style="color:var(--rose)"></i> All Absent</button>
+  </div>
+  <button class="btn btn-primary" onclick="saveAttendance()"><i class="fas fa-save"></i> Save Attendance</button>
+</div>
+
+<!-- Stats -->
+{% if stats.total %}
+<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:24px">
+  <div class="card" style="padding:16px 20px;text-align:center">
+    <div style="font-size:1.8rem;font-weight:700;color:var(--teal)">{{ stats.present or 0 }}</div>
+    <div style="font-size:0.73rem;color:var(--text2);text-transform:uppercase;letter-spacing:1px">Present</div>
+  </div>
+  <div class="card" style="padding:16px 20px;text-align:center">
+    <div style="font-size:1.8rem;font-weight:700;color:var(--rose)">{{ stats.absent or 0 }}</div>
+    <div style="font-size:0.73rem;color:var(--text2);text-transform:uppercase;letter-spacing:1px">Absent</div>
+  </div>
+  <div class="card" style="padding:16px 20px;text-align:center">
+    {% set pct = ((stats.present or 0) / stats.total * 100) | round(1) %}
+    <div style="font-size:1.8rem;font-weight:700;color:var(--gold)">{{ pct }}%</div>
+    <div style="font-size:0.73rem;color:var(--text2);text-transform:uppercase;letter-spacing:1px">Attendance</div>
+  </div>
+</div>
+{% endif %}
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-title">📅 Attendance for <span style="color:var(--gold)">{{ date }}</span></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th>Student</th><th>Roll No</th><th>Class</th><th>Status</th>
+      </tr></thead>
+      <tbody>
+        {% for r in records %}
+        <tr>
+          <td>
+            <div class="td-name">
+              <div class="avatar" style="background:linear-gradient(135deg,{{ loop.cycle('#f0a500','#00d4aa','#4f9cf9','#ff6b8a') }},rgba(0,0,0,0.3));color:{% if loop.index <= 2 %}#000{% else %}#fff{% endif %};font-size:0.8rem">{{ r.name[0] }}</div>
+              {{ r.name }}
+            </div>
+          </td>
+          <td><span style="font-family:monospace;color:var(--gold)">{{ r.roll_no }}</span></td>
+          <td><span class="badge badge-class">{{ r.class }} {{ r.section }}</span></td>
+          <td>
+            <div style="display:flex;gap:8px" data-student="{{ r.id }}">
+              <button class="att-btn present-btn {% if r.status=='Present' %}active{% endif %}" 
+                      onclick="setStatus({{ r.id }}, 'Present', this)">
+                <i class="fas fa-check"></i> Present
+              </button>
+              <button class="att-btn absent-btn {% if r.status=='Absent' %}active{% endif %}" 
+                      onclick="setStatus({{ r.id }}, 'Absent', this)">
+                <i class="fas fa-times"></i> Absent
+              </button>
+            </div>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_style %}
+<style>
+.att-btn {
+  padding: 7px 14px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface2);
+  color: var(--text2);
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: flex; align-items: center; gap: 6px;
+  transition: all .2s;
+}
+.att-btn.present-btn.active { background: rgba(0,212,170,0.15); color: var(--teal); border-color: rgba(0,212,170,0.3); }
+.att-btn.absent-btn.active { background: rgba(255,107,138,0.15); color: var(--rose); border-color: rgba(255,107,138,0.3); }
+.att-btn:hover { transform: translateY(-1px); }
+</style>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+const attendance = {};
+
+// Initialize from current state
+document.querySelectorAll('[data-student]').forEach(row => {
+  const sid = row.dataset.student;
+  const activeBtn = row.querySelector('.active');
+  if (activeBtn) {
+    attendance[sid] = activeBtn.classList.contains('present-btn') ? 'Present' : 'Absent';
+  }
+});
+
+function setStatus(sid, status, btn) {
+  attendance[sid] = status;
+  const row = btn.closest('[data-student]');
+  row.querySelectorAll('.att-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+}
+
+function markAll(status) {
+  document.querySelectorAll('[data-student]').forEach(row => {
+    const sid = row.dataset.student;
+    attendance[sid] = status;
+    row.querySelectorAll('.att-btn').forEach(b => b.classList.remove('active'));
+    const target = row.querySelector(status === 'Present' ? '.present-btn' : '.absent-btn');
+    if (target) target.classList.add('active');
+  });
+}
+
+async function saveAttendance() {
+  const records = Object.entries(attendance).map(([sid, status]) => ({student_id: sid, status}));
+  if (!records.length) { showToast('Koi student select nahi kiya!', 'error'); return; }
+  
+  const res = await fetch('/attendance/mark', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({date: '{{ date }}', records})
+  });
+  const data = await res.json();
+  if (data.success) showToast(data.message);
+  else showToast(data.message, 'error');
+}
+</script>
+{% endblock %}
